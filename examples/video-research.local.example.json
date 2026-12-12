@@ -1,0 +1,9 @@
+{
+  "tools": {
+    "collect_python": ".venv/Scripts/python.exe",
+    "ffmpeg": "tools/ffmpeg/bin/ffmpeg.exe",
+    "ffprobe": "tools/ffmpeg/bin/ffprobe.exe"
+  },
+  "models": {},
+  "libraries": []
+}
