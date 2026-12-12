@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.video-tools/
+node_modules/
+video-research.local.json
+.env
+.env.*
+!.env.example
+.runtime/
+models/
+data/
+output/
+report/
+dist/

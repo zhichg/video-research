@@ -1,0 +1,3 @@
+# Optional collection environment; offline reports need only Python 3.11+.
+yt-dlp==2026.12.6
+curl_cffi==0.17.0

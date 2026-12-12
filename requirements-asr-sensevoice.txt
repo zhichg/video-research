@@ -1,0 +1,5 @@
+# Optional, separate ASR environment. Existing environment versions, not a full lock.
+# Choose the torch build appropriate to the OS/device; models are NOT included.
+numpy==2.4.6
+torch==2.5.1
+funasr==1.4.27
