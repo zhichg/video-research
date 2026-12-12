@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: file:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>__REPORT_TITLE__ · B站视频研究</title>
+  <link rel="stylesheet" href="assets/report.css?v=__ASSET_VERSION__">
+  <script id="report-data" type="application/json">__REPORT_DATA__</script>
+  <script src="assets/video-detail.js?v=__ASSET_VERSION__" defer></script>
+  <script src="assets/chart-navigation.js?v=__ASSET_VERSION__" defer></script>
+  <script src="assets/report.js?v=__ASSET_VERSION__" defer></script>
+</head>
+<body>
+<a class="skip" href="#comparison">跳到视频对比</a>
+<aside class="sidebar">
+  <a class="brand" href="#top"><span class="brand-mark">V.</span><span>视频研究室<small>VIDEO RESEARCH</small></span></a>
+  <div class="side-label">本次报告</div>
+  <nav aria-label="报告导航"><a class="active" href="#comparison">视频表现对比<span>01</span></a><a href="#detail">所选视频详情<span>02</span></a><a href="#directory">全部视频目录<span>03</span></a><a href="#method">文件与数据口径<span>04</span></a></nav>
+  <div class="side-bottom"><span class="pill">BILIBILI</span><small>B站研究报告</small></div>
+</aside>
+<main id="top">
+  <header class="page-header"><div class="eyebrow">__REPORT_SUBTITLE__</div><div class="title-row"><div><h1>__REPORT_TITLE__</h1></div><a class="button" href="视频总表.csv" download>下载数据 CSV</a></div><div class="meta-row"><span id="sample-count"></span><span id="transcript-progress"></span><span id="snapshot"></span><span id="publication-range"></span><span class="timezone-label">北京时间</span></div></header>
+  <section class="card comparison" id="comparison" aria-labelledby="comparison-heading">
+    <div class="section-header"><div><div class="eyebrow teal">PERFORMANCE</div><h2 id="comparison-heading">视频表现对比</h2></div><div class="chart-controls"><span>定位视频</span><div class="video-picker" id="video-picker"><button id="jump-toggle" type="button" aria-label="定位视频" aria-expanded="false" aria-controls="jump-menu"><span class="jump-current"><span id="jump-label"></span><small id="jump-id"></small></span><svg class="jump-chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 7.5 5 5 5-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div id="jump-menu" class="jump-menu" hidden><input id="jump-search" type="search" placeholder="标题、编号或作品ID" aria-label="搜索定位视频" role="combobox" aria-autocomplete="list" aria-controls="jump-results" aria-expanded="false" autocomplete="off"><div id="jump-results" class="jump-results" role="listbox" aria-label="视频列表"></div></div></div></div></div>
+    <div class="benchmark-toolbar"><span id="comparison-basis-label">单条视频比较基准</span><div class="segmented" role="group" aria-labelledby="comparison-basis-label"><button id="comparison-median" class="selected" type="button" aria-pressed="true">中位数</button><button id="comparison-mean" type="button" aria-pressed="false">均值</button></div></div>
+    <div class="scroll-toolbar"><span id="visible-range"></span><div><button id="previous" type="button" aria-label="查看较新的视频">较新一组</button><button id="next" type="button" aria-label="查看较早的视频">较早一组</button></div></div>
+    <div id="plot-track"><div class="plot-viewport" id="view-scroll" tabindex="0" aria-label="播放量图，可左右滚动"><div class="plot-track">
+      <div class="chart-topline"><h3>播放量</h3><div class="segmented" role="group" aria-label="播放量刻度"><button class="selected" id="linear" type="button" aria-pressed="true">线性</button><button id="logarithmic" type="button" aria-pressed="false">对数</button></div></div>
+      <div class="plot-row"><div class="scale" id="view-scale"></div><div id="view-plot" class="plot-body"></div></div><div class="axis-row" id="view-labels"></div>
+    </div></div>
+    <div class="plot-scroll chart-scrollbar" id="plot-scroll" tabindex="0" aria-label="同步滚动两张图"><div id="plot-scroll-width"></div></div>
+    <div class="plot-viewport" id="rate-scroll" tabindex="0" aria-label="互动图，可左右滚动"><div class="plot-track">
+      <div class="chart-topline rates-heading"><h3>互动比率 <span id="rate-mode-label">百分位排名，0–100</span></h3><div class="legend" aria-label="曲线图例"><button data-series="like_rate" class="on" aria-pressed="true"><i class="blue"></i>点赞率</button><button data-series="favorite_rate" class="on" aria-pressed="true"><i class="purple"></i>收藏率</button><button data-series="reply_rate" class="on" aria-pressed="true"><i class="orange"></i>评论率</button><button data-series="coin_rate" class="on" aria-pressed="true"><i class="coin-color"></i>投币率</button><button data-series="share_rate" class="on" aria-pressed="true"><i class="share-color"></i>分享率</button></div><div class="rate-options"><div class="segmented" role="group" aria-label="互动曲线显示方式"><button class="selected" id="rate-percentile" type="button" aria-pressed="true">百分位排名</button><button id="rate-actual" type="button" aria-pressed="false">实际比率</button></div><span id="rank-baseline-key" class="mean-baseline-key"><i aria-hidden="true"></i>50分＝中位排名</span><p id="rate-reading" hidden></p></div></div>
+      <div class="plot-row"><div class="scale" id="rate-scale"></div><div id="rate-plot" class="plot-body"></div></div><div class="axis-row" id="rate-labels"></div>
+    </div></div></div>
+  </section>
+  <section class="card detail" id="detail" aria-labelledby="detail-title"></section>
+  <section class="card directory" id="directory" aria-labelledby="directory-heading"><div class="section-header"><div><div class="eyebrow teal">VIDEO LIBRARY</div><h2 id="directory-heading">全部视频目录 <span id="table-count" class="count"></span></h2></div><label class="search-label"><span>搜索视频</span><input id="search" type="search" placeholder="标题、概述、编号或 BV号" autocomplete="off"></label></div><div class="table-wrap"><table><thead><tr><th><button data-sort="index">编号 / 日期<span>↕</span></button></th><th>标题与内容概述</th><th><button data-sort="view">播放量<span>↕</span></button></th><th><button data-sort="like_rate">点赞率<span>↕</span></button></th><th><button data-sort="favorite_rate">收藏率<span>↕</span></button></th><th><button data-sort="reply_rate">评论率<span>↕</span></button></th><th><button data-sort="coin_rate">投币率<span>↕</span></button></th><th><button data-sort="share_rate">分享率<span>↕</span></button></th></tr></thead><tbody id="video-table"></tbody></table></div><div class="empty" id="empty" hidden>没有找到匹配的视频。换个关键词试试。</div><div class="catalog-footer"><span id="catalog-status" role="status" aria-live="polite"></span><button id="catalog-toggle" type="button" aria-expanded="false" aria-controls="video-table">展开全部</button></div></section>
+  <section class="card method" id="method">
+    <details class="method-disclosure"><summary class="section-header method-toggle"><div><div class="eyebrow teal">SOURCE & NOTES</div><h2>文件与数据口径</h2></div><span class="disclosure-label"><span class="disclosure-closed">展开</span><span class="disclosure-open">收起</span><span class="disclosure-arrow" aria-hidden="true">⌄</span></span></summary>
+    <div class="file-grid">
+      <a href="视频总表.csv" download><strong>视频总表.csv</strong><span>实际值、中位数比较与百分位排名</span></a>
+      <a href="视频数据.json" download><strong>视频数据.json</strong><span>统计基准、排名及原文件关联</span></a>
+      <a href="内容概述.md"><strong>内容概述.md</strong><span>逐条概述及来源说明</span></a>
+      <a href="数据口径.txt"><strong>数据口径.txt</strong><span>公式、排名、时区与来源说明</span></a>
+    </div>
+    <div class="method-text">
+      <p><strong>比率计算</strong> 点赞率、收藏率、评论率、投币率、分享率分别以平台对应统计数除以播放量。评论数使用平台总数；投币、分享按次数计，不代表去重用户。缺失或分母为零时显示“—”。</p>
+      <p><strong>单条视频比较</strong> 默认使用各项指标的中位数，可切换逐视频等权均值。相对变化 =（本条指标 ÷ 所选基准 − 1）× 100%。例如某比率从中位数1%到1.5%，显示“高于中位数50%”，并非高出50个百分点。基准为零时不计算相对变化。</p>
+      <p><strong>百分位排名</strong> 五种比率分别按全批有效视频由低到高排名，映射为0–100；数值越高，该指标在本批视频中越靠前。公式为（低于本条的个数＋（相同值个数−1）÷2）÷（有效样本数−1）×100；并列取平均名次，仅1条时为50，缺失不参与。50分线表示中位排名。排名用于比较相对位置，不反映实际差距大小，也不是实际比率。</p>
+      <p><strong>固定基准</strong> 中位数、均值与排名均基于本次快照的有效视频。搜索、排序或隐藏曲线不会改变计算范围；切换比较基准也不会改变百分位排名。曲线可切回实际比率查看。</p>
+      <p><strong>时间与编号</strong> 横轴按视频等间距排列，以发布日期和标题作标签；#01为最新视频。发布天数按各视频的采集时间减去发布时间计算。累计播放未按发布天数校正，新视频仍在积累数据。原表编号及BV号保留在配套文件中。</p>
+      <p><strong>单视频阅读</strong> 提供完整带时间戳逐字稿，以及独立的高赞主评论和回复。时间为ASR近似语音段；评论为有界样本，仅在已采集候选内按点赞排序，不保证全站前十或回复全量。</p>
+      <p><strong>阅读边界</strong> 统计为采集时快照。概述依据逐条标注；未提供概述时显示作者简介摘录，不推断实际口播。机器稿与概述分开保存，作者观点不等于事实核验。机器逐字稿存在识别误差，评论为有限样本。</p>
+      <p id="coverage-note"></p><p id="report-warnings"></p>
+    </div>
+    </details>
+  </section>
+  <footer>VIDEO RESEARCH · B站研究报告 </footer>
+</main>
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<noscript>请启用 JavaScript 以查看交互图表。也可以直接打开本目录中的 CSV、JSON 与内容概述文件。</noscript>
+</body>
+</html>
