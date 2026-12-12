@@ -1,0 +1,168 @@
+{
+  "checked_on": "2026-12-08",
+  "sources": [
+    {
+      "repository": "AntaresGG/BiliBiliVideoParser",
+      "url": "https://github.com/AntaresGG/BiliBiliVideoParser",
+      "commit": "97e498dbc63f4a23290e099624dd6b744d6bdaee",
+      "license": "MIT",
+      "pushed_at": "2026-12-01T09:30:22Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "plugins/bilibili-video-parser/skills/bilibili-video-parser/scripts/bilibili_extract.py",
+        "LICENSE",
+        "plugins/bilibili-video-parser/skills/bilibili-video-parser/scripts/transcribe_faster_whisper.py",
+        "plugins/bilibili-video-parser/skills/bilibili-video-parser/SKILL.md"
+      ],
+      "use": "vendor one MIT extractor unchanged; local transport adapter"
+    },
+    {
+      "repository": "daymade/claude-code-skills",
+      "url": "https://github.com/daymade/claude-code-skills",
+      "commit": "db69cb364af5b88975126ab4ad86b80dea1e0684",
+      "license": "MIT",
+      "pushed_at": "2026-12-08T15:08:58Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "bilibili-source/scripts/bili-danmaku.sh",
+        "LICENSE",
+        "bilibili-source/SKILL.md",
+        "bilibili-source/scripts/bili-access.py",
+        "bilibili-source/scripts/bili-subs.sh"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "ltppp/douyin-ingest",
+      "url": "https://github.com/ltppp/douyin-ingest",
+      "commit": "4c8e6542f4670235e889c13f043c359d66626f59",
+      "license": "Apache-2.0",
+      "pushed_at": "2026-07-14T05:48:08Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "project/login.py",
+        "project/transcription.py",
+        "pyproject.toml",
+        "project/capture.py",
+        "LICENSE",
+        "project/api.py",
+        "project/media.py"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "lucky-Luor/bilibili-douyin-notes",
+      "url": "https://github.com/lucky-Luor/bilibili-douyin-notes",
+      "commit": "59fadaae2eea040bfeb578c541e27782115cb1fb",
+      "license": "MIT",
+      "pushed_at": "2026-11-11T09:13:06Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "requirements.txt",
+        "LICENSE",
+        "scripts/_net.py",
+        "scripts/douyin_fetch.py",
+        "scripts/upload_images.py",
+        "scripts/bili_transcribe.py",
+        "scripts/bili_fetch.py"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "baiyuxi930826/video-pipeline-skill",
+      "url": "https://github.com/baiyuxi930826/video-pipeline-skill",
+      "commit": "f47b93c4809f8d367be00c06a6c7b6c287c7391f",
+      "license": null,
+      "pushed_at": "2026-05-12T10:22:48Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "SKILL.md",
+        "scripts/fetch_transcript.py"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "a550752845-hue/douyin-video-transcript",
+      "url": "https://github.com/a550752845-hue/douyin-video-transcript",
+      "commit": "692b064b50fe78f1194c6a243632a6b09e49d658",
+      "license": null,
+      "pushed_at": "2026-06-29T09:02:48Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "scripts/install.ps1",
+        "SKILL.md",
+        "scripts/work_links.py",
+        "scripts/douyin_dantiao.py"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "Johnserf-Seed/f2",
+      "url": "https://github.com/Johnserf-Seed/f2",
+      "commit": "f6be8c0ffba9a127075bbeafe4838716650b6325",
+      "license": "Apache-2.0",
+      "pushed_at": "2026-10-19T11:15:45Z",
+      "archived": false,
+      "default_branch": "v0.0.1.8-pw3",
+      "reviewed_files": [
+        "LICENSE",
+        "pyproject.toml",
+        "f2/apps/douyin/handler.py",
+        "f2/apps/douyin/crawler.py",
+        "f2/apps/douyin/utils.py"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "NanmiCoder/MediaCrawler",
+      "url": "https://github.com/NanmiCoder/MediaCrawler",
+      "commit": "f5a0e810fe2d53da6a12c929357883d41baced4c",
+      "license": null,
+      "pushed_at": "2026-12-08T10:03:09Z",
+      "archived": true,
+      "default_branch": "deprecated",
+      "reviewed_files": [
+        "README.md"
+      ],
+      "use": "review reference only; no installed code"
+    },
+    {
+      "repository": "yt-dlp/yt-dlp",
+      "url": "https://github.com/yt-dlp/yt-dlp",
+      "commit": "65bef5dc8cfe1776c4d79da35e439dbdbb13a708",
+      "license": "Unlicense",
+      "pushed_at": "2026-12-08T08:37:59Z",
+      "archived": false,
+      "default_branch": "master",
+      "reviewed_files": [
+        "LICENSE",
+        "yt_dlp/extractor/bilibili.py",
+        "yt_dlp/extractor/tiktok.py"
+      ],
+      "use": "use existing external Python dependency; no copied code"
+    },
+    {
+      "repository": "Rimagination/dy-note",
+      "url": "https://github.com/Rimagination/dy-note",
+      "commit": "9a65f0d069cacdf5b0d7529f2ce1139d38072b47",
+      "license": "MIT",
+      "pushed_at": "2026-06-27T08:37:09Z",
+      "archived": false,
+      "default_branch": "main",
+      "reviewed_files": [
+        "LICENSE",
+        "scripts/fetch_douyin_comments.py",
+        "SKILL.md",
+        "scripts/extract_douyin_text.py",
+        "scripts/run_qwen_asr.py"
+      ],
+      "use": "review reference only; no installed code"
+    }
+  ]
+}
