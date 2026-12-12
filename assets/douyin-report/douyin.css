@@ -1,0 +1,5 @@
+/* Douyin-specific adjustments; shared Bilibili report styling remains intact. */
+.detail-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.directory table{min-width:1060px}.directory th:nth-child(n+3){width:142px}.directory th:nth-child(2){min-width:300px}.detail-metric .mean-delta{min-height:38px}.summary-block p{white-space:pre-wrap}.benchmark-toolbar>span{font-size:13px}.table-source{font-size:11px}
+.plot-viewport{container-type:inline-size}.chart-topline{width:100cqw;max-width:none}
+@media(max-width:1100px){.detail-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.detail-metric:nth-child(3){border-right:1px solid var(--line)}}
+@media(max-width:760px){.detail-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.detail-metric:nth-child(2){border-right:0}.detail-metric:nth-child(3){border-right:1px solid var(--line)}.detail-metric:nth-child(4){border-right:0}.directory .section-header{align-items:stretch}}
