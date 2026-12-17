@@ -1,4 +1,4 @@
 interface:
   display_name: "B站与抖音视频研究"
-  short_description: "B站与抖音离线研究，以数据、观众需求、选题和开头为主线拆解指定视频"
-  default_prompt: "使用 $video-research 研究提供的B站或抖音资料，拆解指定视频时通读文稿，用简明中文解释数据表现、目标观众、选题、标题与开头，生成可切换坐标的单图HTML和配套文件。"
+  short_description: "续采 B 站与抖音作品数据，生成离线报告，按需拆解选题与开头"
+  default_prompt: "使用 $video-research 核对指定账号的作品清单，补齐缺失数据并生成离线报告，列明覆盖范围和缺失项。"

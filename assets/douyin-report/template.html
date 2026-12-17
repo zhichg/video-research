@@ -32,8 +32,8 @@
     </div></div>
     <div class="plot-scroll chart-scrollbar" id="plot-scroll" tabindex="0" aria-label="同步滚动两张图"><div id="plot-scroll-width"></div></div>
     <div class="plot-viewport" id="rate-scroll" tabindex="0" aria-label="互动图，可左右滚动"><div class="plot-track">
-      <div class="chart-topline rates-heading"><h3>互动数量 <span id="rate-mode-label">百分位排名，0–100</span></h3><div class="legend" aria-label="曲线图例"><button data-series="like" class="on" aria-pressed="true"><i class="blue"></i>点赞数</button><button data-series="favorite" class="on" aria-pressed="true"><i class="purple"></i>收藏数</button><button data-series="reply" class="on" aria-pressed="true"><i class="orange"></i>评论数</button><button data-series="share" class="on" aria-pressed="true"><i class="share-color"></i>分享数</button></div><div class="rate-options"><div class="segmented" role="group" aria-label="互动曲线显示方式"><button class="selected" id="rate-percentile" type="button" aria-pressed="true">百分位排名</button><button id="rate-actual" type="button" aria-pressed="false">实际数量</button></div><span id="rank-baseline-key" class="mean-baseline-key"><i aria-hidden="true"></i>50分＝中位排名</span><p id="rate-reading" hidden></p></div></div>
-      <div class="plot-row"><div class="scale" id="rate-scale"></div><div id="rate-plot" class="plot-body"></div></div><div class="axis-row" id="rate-labels"></div>
+      <div class="chart-topline rates-heading"><h3>互动数量与时长 <span id="rate-mode-label">百分位排名，0–100</span></h3><div class="legend" aria-label="曲线图例"><button data-series="like" class="on" aria-pressed="true"><i class="blue"></i>点赞数</button><button data-series="favorite" class="on" aria-pressed="true"><i class="purple"></i>收藏数</button><button data-series="reply" class="on" aria-pressed="true"><i class="orange"></i>评论数</button><button data-series="share" class="on" aria-pressed="true"><i class="share-color"></i>分享数</button><button id="duration-toggle" data-series="duration_s" class="on" aria-pressed="true"><i class="duration-color"></i>时长</button></div><div class="rate-options"><div class="segmented" role="group" aria-label="互动曲线显示方式"><button class="selected" id="rate-percentile" type="button" aria-pressed="true">百分位排名</button><button id="rate-actual" type="button" aria-pressed="false">实际值</button></div><span id="rank-baseline-key" class="mean-baseline-key"><i aria-hidden="true"></i>50分＝中位排名</span><p id="rate-reading" hidden></p></div></div>
+      <div class="plot-row"><div class="scale" id="rate-scale"></div><div id="rate-plot" class="plot-body"></div><div id="duration-scale" class="scale" aria-label="时长（分:秒）" hidden></div></div><div class="axis-row" id="rate-labels"></div>
     </div></div></div>
   </section>
   <section class="card detail" id="detail" aria-labelledby="detail-title"></section>
@@ -43,14 +43,15 @@
     <div class="file-grid">
       <a href="视频总表.csv" download><strong>视频总表.csv</strong><span>原始显示、换算约数、基准比较与排名</span></a>
       <a href="视频数据.json" download><strong>视频数据.json</strong><span>统计基准、排名及原文件关联</span></a>
-      <a href="发布文案.md"><strong>发布文案.md</strong><span>完整发布文案与来源说明</span></a>
+      <a href="发布文案.md"><strong>发布文案.md</strong><span>发布文案或标题与来源说明</span></a>
       <a href="数据口径.txt"><strong>数据口径.txt</strong><span>公式、排名、时区与来源说明</span></a>
     </div>
     <div class="method-text">
       <p><strong>公开指标</strong>展示点赞、收藏、评论和分享数量。播放量不可得，不计算任何以播放量为分母的互动率，也不展示投币或高赞评论。</p>
       <p><strong>网页约数</strong>含“万”的原始显示值保留不变，并明确标注“约”。图表、基准比较与百分位排名使用换算后的约数；并列按换算值处理，不能视为精确名次。原始整数与换算约数在CSV/JSON中分别保存。</p>
-      <p><strong>单条视频比较</strong>默认对比本批50条视频的中位数，可切换等权均值。相对变化＝本条数量÷基准−1；基准为零或缺失时不可计算。比较范围不会随搜索、排序或隐藏曲线改变。</p>
+      <p><strong>单条视频比较</strong>默认对比各项有数据的作品的中位数，可切换等权均值。相对变化＝本条数量÷基准−1；基准为零或缺失时不可计算。比较范围不会随搜索、排序或隐藏曲线改变。</p>
       <p><strong>百分位排名</strong>四项互动分别在全批有效值中从低到高排序，映射到0–100，并列取平均名次。50分线为中位排名；它反映相对位置，不是互动率，也不反映实际差距大小。可切换实际数量。</p>
+      <p><strong>时长曲线</strong> 时长按全批有效作品单独排名，越长排名分数越高。切换实际值后按右轴读取分、秒。缺失处断线，点击图例可隐藏时长。</p>
       <p><strong>时间与编号</strong>北京时间显示，#01为最新发布；主页置顶不影响排序。横轴为作品等间距。统计为采集时快照，没有按发布天数校正，新视频仍在积累互动。</p>
       <p><strong>内容来源</strong>展示发布文案及话题，明确标为文案摘录。未获取逐字稿，不将文案当作口播摘要；未采集评论正文、音频或视频文件。</p>
       <p id="coverage-note"></p><p id="report-warnings"></p>

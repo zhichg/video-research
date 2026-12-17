@@ -74,7 +74,16 @@ def metric(meta, key):
             'approximate': approximate}
 
 
-def build_data(root, title=None):
+def publication_order(record):
+    """Keep a date-only observation at the start of its Beijing calendar day for sorting only."""
+    stamp = record.get('published_at')
+    day = record.get('published_at_beijing')
+    if not stamp and isinstance(day, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', day):
+        stamp = day + 'T00:00:00+08:00'
+    return date_order(stamp)
+
+
+def build_data(root, title=None, *, metadata_only=False):
     warnings = []
     manifest = load_json(root / 'manifest.json', {}, warnings)
     profile = load_json(root / 'profile.json', {}, warnings)
@@ -127,7 +136,8 @@ def build_data(root, title=None):
         if not isinstance(author, dict):
             author = {'name': str(author)}
         # Reuse file validation, but never request a missing transcript.
-        existing = transcript(folder, item, warnings)
+        existing = ({'status': 'excluded', 'status_label': '本次不载入'}
+                    if metadata_only else transcript(folder, item, warnings))
         state = existing['status']
         not_requested = item.get('transcript_status') == 'not_requested' or meta.get('transcript_status') == 'not_requested' or manifest.get('transcripts_requested') is False
         if state == 'pending' and not_requested:
@@ -155,8 +165,14 @@ def build_data(root, title=None):
             'transcript': existing,
             **{k: f['value'] for k, f in fields.items()},
         }
+        for name in ('published_at_beijing', 'publication_precision', 'author_verification',
+                     'metadata_updates', 'missing_fields', 'description_precision'):
+            if name in meta:
+                r[name] = meta[name]
+        if meta.get('description_precision') == 'title_only':
+            r['summary_basis'] = '仅取得公开标题，完整发布文案缺失。'
         records.append(r)
-    records.sort(key=lambda r: (-date_order(r['published_at']), r['id']))
+    records.sort(key=lambda r: -publication_order(r))
     benchmarks = {k: benchmark([r[k] for r in records]) for k in METRICS}
     for index, r in enumerate(records, 1):
         r['index'] = index
@@ -170,11 +186,16 @@ def build_data(root, title=None):
     sources = sources if isinstance(sources, list) else []
     scope = Counter(s.get('status', '未声明') for s in sources if isinstance(s, dict))
     coverage = '来源范围：' + '；'.join(f'{key} {value}项' for key, value in scope.items()) if scope else '来源范围未声明。'
+    notes = NOTES
+    if metadata_only:
+        notes = NOTES.replace('已有逐字稿按文件实际状态只读复用', '本次仅展示作品数据，未读取已有逐字稿')
+        coverage = '本次仅展示元数据。' + '、'.join(
+            f'{label} {benchmarks[key]["sample_count"]} 条' for key, label in METRICS.items()) + '。' + coverage
     return {
         'schema_version': 'douyin-report-1.0', 'title': title or default_title,
         'subtitle': '抖音 · ' + str(default_title), 'profile': profile,
         'records': records, 'benchmarks': benchmarks, 'comparison_default': 'median',
-        'default_timezone': 'Asia/Shanghai', 'notes': NOTES.splitlines(), 'warnings': warnings,
+        'default_timezone': 'Asia/Shanghai', 'notes': notes.splitlines(), 'warnings': warnings,
         'summary': {'scope': coverage + ' 本报告只展示所选有效作品，不能据此推断全账号或最新范围完整。',
                     'selected_videos': len(records), 'skipped_other_platforms': skipped,
                     'transcripts_ready': sum(r['transcript_status'] in ('complete', 'text_only') for r in records),
@@ -183,7 +204,7 @@ def build_data(root, title=None):
     }
 
 
-def generate(root, output=None, title=None):
+def generate(root, output=None, title=None, *, metadata_only=False):
     root = Path(root).resolve()
     if not root.is_dir():
         raise ValueError('资料库不存在')
@@ -192,7 +213,7 @@ def generate(root, output=None, title=None):
     if output.exists() and any(output.iterdir()) and not marker.is_file():
         raise ValueError('输出目录非空且没有本生成器标记，拒绝覆盖')
     previous = load_json(marker, {}, [])
-    data = build_data(root, title)
+    data = build_data(root, title, metadata_only=metadata_only)
     generated = []
     def emit(name, text):
         write(output / name, text)
@@ -216,23 +237,27 @@ def generate(root, output=None, title=None):
                        (k + '_raw_display', label + '原始缩写'), (k + '_exact', label + '精确值_未知留空'),
                        (k + '_approximate', label + '是否约数'), (k + '_vs_median', label + '相对中位数变化'),
                        (k + '_vs_mean', label + '相对均值变化'), (k + '_percentile', label + '百分位0至100')])
-    fields.extend([('url', '视频链接'), ('transcript_status_label', '逐字稿状态'), ('description', '完整发布文案')])
+    fields.extend([('url', '视频链接'), ('transcript_status_label', '逐字稿状态'), ('description', '发布文案或标题'),
+                   ('published_at_beijing', '北京日期或时间'), ('author_verification', '作者核验'),
+                   ('missing_fields', '待补字段'), ('metadata_updates', '补查来源、时间及字段')])
     with (output / '视频总表.csv').open('w', encoding='utf-8-sig', newline='') as stream:
         writer = csv.writer(stream)
         writer.writerow([label for k, label in fields])
         for r in data['records']:
             row = dict(r)
+            row['missing_fields'] = '、'.join(r.get('missing_fields') or [])
+            row['metadata_updates'] = json.dumps(r['metadata_updates'], ensure_ascii=False) if r.get('metadata_updates') else ''
             for k in METRICS:
                 row.update({k + '_display': r['display'][k], k + '_raw_display': r['raw_display'][k],
                             k + '_exact': r['exact'][k], k + '_approximate': r['approximate'][k]})
             writer.writerow([safe_csv(row.get(k)) for k, label in fields])
     generated.append('视频总表.csv')
-    text = ['# 完整发布文案', '', '来源：平台发布文案，不是逐字稿或口播摘要。', '']
+    text = ['# 发布文案与标题', '', '来源为平台发布文案或公开标题。', '']
     for r in data['records']:
         emit('details/' + r['id'] + '.json', encode(r))
         text.extend([f"## #{r['index']:02} {r['title']}", '', r['url'], '', r['description'], ''])
     emit('发布文案.md', '\n'.join(text))
-    emit('数据口径.txt', NOTES)
+    emit('数据口径.txt', '\n'.join(data['notes']) + '\n')
     for stale in set(previous.get('generated_files', [])) - set(generated):
         target = (output / stale).resolve()
         if target.is_relative_to(output) and target.is_file():
@@ -246,9 +271,10 @@ def main():
     parser.add_argument('--root', required=True)
     parser.add_argument('--output')
     parser.add_argument('--title')
+    parser.add_argument('--metadata-only', action='store_true', help='不读取、展示或导出已有逐字稿')
     args = parser.parse_args()
     try:
-        data, output = generate(args.root, args.output, args.title)
+        data, output = generate(args.root, args.output, args.title, metadata_only=args.metadata_only)
     except (OSError, ValueError) as exc:
         parser.exit(2, f'生成失败：{exc}\n')
     print(json.dumps({'ok': True, 'html': str(output / 'index.html'), 'videos': len(data['records']),

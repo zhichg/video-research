@@ -25,10 +25,24 @@
     {key:'coin_rate',label:'投币率',color:'#087c6c',dash:'11 4'},
     {key:'share_rate',label:'分享率',color:'#bf3e73',dash:'8 3 2 3'}
   ];
+  // Only the chart includes duration. Keep interaction tables and benchmarks unchanged.
+  const durations = records.map(r=>r.duration_s).filter(Number.isFinite).sort((a,b)=>a-b);
+  const durationRanks = new Map();
+  for (let i=0; i<durations.length;) {
+    let end=i+1;
+    while (end<durations.length && durations[end]===durations[i]) end++;
+    durationRanks.set(durations[i], durations.length===1 ? 50 : (i+(end-i-1)/2)/(durations.length-1)*100);
+    i=end;
+  }
+  const curves = [...series, {key:'duration_s',label:'时长',color:'#e04432',dash:''}];
+  if (durations.length) active.add('duration_s');
+  $('duration-toggle').disabled = !durations.length;
+  $('duration-toggle').classList.toggle('on', Boolean(durations.length));
+  $('duration-toggle').setAttribute('aria-pressed',String(Boolean(durations.length)));
   const basisLabel = () => comparisonBasis==='median'?'中位数':'均值';
   const reference = key => DATA.benchmarks[key]?.[comparisonBasis] ?? null;
   const relative = (r,key) => Number.isFinite(r[key]) && Number.isFinite(reference(key)) && reference(key)>0 ? r[key]/reference(key)-1 : null;
-  const rank = (r,key) => Number.isFinite(r[key]) && Number.isFinite(r[key+'_percentile']) ? r[key+'_percentile'] : null;
+  const rank = (r,key) => key==='duration_s' ? durationRanks.get(r.duration_s) : Number.isFinite(r[key]) && Number.isFinite(r[key+'_percentile']) ? r[key+'_percentile'] : null;
   const rankText = (r,key) => Number.isFinite(rank(r,key))?`百分位排名 ${rank(r,key).toFixed(1)} /100`:'百分位排名不可用';
   const ageText = r => Number.isFinite(r.publication_age_days)?(r.publication_age_days<1?'发布不足1天':`已发布${r.publication_age_days.toFixed(1)}天`):'发布天数未知';
   const deltaText = (r,key) => {
@@ -74,7 +88,7 @@
     return `<rect class="chosen-band" x="${selected*width}" y="0" width="${width}" height="${height}"/><rect class="hover-band" x="0" y="0" width="${width}" height="${height}" visibility="hidden"/>`;
   }
   function hits() {
-    return records.map((r,i) => `<rect class="hit-zone" data-i="${i}" x="${i*width}" y="0" width="${width}" height="${height}" tabindex="0" role="button" aria-label="${esc(`${id(r)} ${r.title}，播放${num(r.view)}，${series.map(s=>s.label+pct(r[s.key])).join('，')}，按回车查看详情`)}"/>`).join('');
+    return records.map((r,i) => `<rect class="hit-zone" data-i="${i}" x="${i*width}" y="0" width="${width}" height="${height}" tabindex="0" role="button" aria-label="${esc(`${id(r)} ${r.title}，播放${num(r.view)}，${series.map(s=>s.label+pct(r[s.key])).join('，')}，时长 ${duration(r.duration_s)}，按回车查看详情`)}"/>`).join('');
   }
   function svg(content, label) {
     return `<svg width="${plotWidth}" height="${height}" viewBox="0 0 ${plotWidth} ${height}" role="group" aria-label="${label}">${content}</svg>`;
@@ -101,24 +115,36 @@
     const yRate = x => baseline - ((x-rateMin)/(rateMax-rateMin)) * plotHeight;
     const rateTicks = Array.from({length:Math.round((rateMax-rateMin)/rateStep)+1},(_,i)=>rateMin+i*rateStep);
     $('rate-scale').innerHTML = ticksMarkup(rateTicks, ranked?x=>String(x):x=>(x*100).toLocaleString('zh-CN',{maximumFractionDigits:2})+'%', yRate, ranked);
+    const showDuration = active.has('duration_s');
+    const separateAxis = showDuration && !ranked;
+    const durationStep = Math.ceil(niceStep(durations.at(-1)));
+    const durationMax = Math.max(1, Math.ceil((durations.at(-1) || 0)/durationStep))*durationStep;
+    const yDuration = seconds => baseline - seconds/durationMax*plotHeight;
+    const durationAxis = $('duration-scale');
+    durationAxis.hidden = !separateAxis;
+    durationAxis.innerHTML = separateAxis ? ticksMarkup(
+      Array.from({length:durationMax/durationStep+1},(_,i)=>i*durationStep), duration, yDuration
+    ) : '';
+    const hasValues = showDuration || rateValues.length>0;
     let lines = '';
-    for (const s of series.filter(s=>active.has(s.key))) {
+    for (const s of curves.filter(s=>active.has(s.key))) {
+      const y = separateAxis && s.key==='duration_s' ? yDuration : yRate;
       let path = '', continuing = false;
       records.forEach((r,i) => {
         const value=rateValue(r,s.key);
         if (!Number.isFinite(value)) { continuing = false; return; }
-        path += `${continuing?'L':'M'}${i*width+width/2},${yRate(value)} `;
+        path += `${continuing?'L':'M'}${i*width+width/2},${y(value)} `;
         continuing = true;
       });
       lines += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.4" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`;
-      lines += records.map((r,i) => Number.isFinite(rateValue(r,s.key)) ? `<circle class="point" data-series-key="${s.key}" data-value="${rateValue(r,s.key)}" cx="${i*width+width/2}" cy="${yRate(rateValue(r,s.key))}" r="5" fill="${s.color}"/>` : '').join('');
+      lines += records.map((r,i) => Number.isFinite(rateValue(r,s.key)) ? `<circle class="point" data-series-key="${s.key}" data-value="${rateValue(r,s.key)}" cx="${i*width+width/2}" cy="${y(rateValue(r,s.key))}" r="5" fill="${s.color}"/>` : '').join('');
     }
     const rankLine=ranked?`<g class="rank-baseline" aria-label="50分中位排名参考线"><line class="mean-line-halo" x1="0" y1="${yRate(50)}" x2="${plotWidth}" y2="${yRate(50)}"/><line class="mean-line" x1="0" y1="${yRate(50)}" x2="${plotWidth}" y2="${yRate(50)}"/></g>`:'';
-    const seriesLabels=series.map(s=>s.label).join('、');
-    $('rate-plot').innerHTML = svg(bands() + gridMarkup(rateTicks,yRate) + lines + rankLine + hits(), seriesLabels+(ranked?'百分位排名图':'实际比率折线图'));
-    $('rate-mode-label').textContent=ranked?'百分位排名，0–100':'实际值，占播放量的比例';
-    $('rate-reading').textContent=!rateValues.length?'暂无有效数据':'';
-    $('rate-reading').hidden=Boolean(rateValues.length);
+    const seriesLabels=curves.filter(s=>active.has(s.key)).map(s=>s.label).join('、');
+    $('rate-plot').innerHTML = svg(bands() + gridMarkup(rateTicks,yRate) + lines + rankLine + hits(), seriesLabels+(ranked?'百分位排名图':'实际值折线图'));
+    $('rate-mode-label').textContent=ranked?'百分位排名，0–100':'左轴为互动率'+(separateAxis?' · 右轴为时长（分:秒）':'');
+    $('rate-reading').textContent=!hasValues?'暂无有效数据':'';
+    $('rate-reading').hidden=hasValues;
     $('rank-baseline-key').hidden=!ranked;
     for(const [key,isSelected] of [['rate-percentile',ranked],['rate-actual',!ranked]]){
       $(key).classList.toggle('selected',isSelected);
@@ -204,7 +230,7 @@
     document.querySelectorAll('.hover-band').forEach(el=>{el.setAttribute('x',i*width);el.setAttribute('visibility','visible');});
     document.querySelectorAll('.axis-label').forEach(el=>el.classList.toggle('hovered',Number(el.dataset.i)===i));
     const r=records[i], tooltip=$('tooltip');
-    tooltip.innerHTML=`<strong>${id(r)} · ${esc(r.title)}</strong><div class="tooltip-grid">${[['播放量','view'],...series.map(s=>[s.label,s.key])].map(([label,key])=>`<div><span>${label} ${key.endsWith('_rate')?pct(r[key]):num(r[key])}</span>${deltaMarkup(r,key)}<small class="rank-meta">${rankText(r,key)}</small></div>`).join('')}</div><small>${date(r.published_at)} · 采集时${ageText(r)}</small>`;
+    tooltip.innerHTML=`<strong>${id(r)} · ${esc(r.title)}</strong><small>时长 ${duration(r.duration_s)} · ${rankText(r,"duration_s")}</small><div class="tooltip-grid">${[['播放量','view'],...series.map(s=>[s.label,s.key])].map(([label,key])=>`<div><span>${label} ${key.endsWith('_rate')?pct(r[key]):num(r[key])}</span>${deltaMarkup(r,key)}<small class="rank-meta">${rankText(r,key)}</small></div>`).join('')}</div><small>${date(r.published_at)} · 采集时${ageText(r)}</small>`;
     tooltip.hidden=false;
     moveTooltip(event);
   }

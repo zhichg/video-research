@@ -25,10 +25,24 @@
     {key:'reply',label:'评论数',color:'#b86721',dash:'2 4'},
     {key:'share',label:'分享数',color:'#bf3e73',dash:'8 3 2 3'}
   ];
+  // Only the chart includes duration. Keep interaction tables and benchmarks unchanged.
+  const durations = records.map(r=>r.duration_s).filter(Number.isFinite).sort((a,b)=>a-b);
+  const durationRanks = new Map();
+  for (let i=0; i<durations.length;) {
+    let end=i+1;
+    while (end<durations.length && durations[end]===durations[i]) end++;
+    durationRanks.set(durations[i], durations.length===1 ? 50 : (i+(end-i-1)/2)/(durations.length-1)*100);
+    i=end;
+  }
+  const curves = [...series, {key:'duration_s',label:'时长',color:'#e04432',dash:''}];
+  if (durations.length) active.add('duration_s');
+  $('duration-toggle').disabled = !durations.length;
+  $('duration-toggle').classList.toggle('on', Boolean(durations.length));
+  $('duration-toggle').setAttribute('aria-pressed',String(Boolean(durations.length)));
   const basisLabel = () => comparisonBasis==='median'?'中位数':'均值';
   const reference = key => DATA.benchmarks[key]?.[comparisonBasis] ?? null;
   const relative = (r,key) => Number.isFinite(r[key]) && Number.isFinite(reference(key)) && reference(key)>0 ? r[key]/reference(key)-1 : null;
-  const rank = (r,key) => Number.isFinite(r[key]) && Number.isFinite(r[key+'_percentile']) ? r[key+'_percentile'] : null;
+  const rank = (r,key) => key==='duration_s' ? durationRanks.get(r.duration_s) : Number.isFinite(r[key]) && Number.isFinite(r[key+'_percentile']) ? r[key+'_percentile'] : null;
   const rankText = (r,key) => Number.isFinite(rank(r,key))?`百分位排名 ${rank(r,key).toFixed(1)} /100`:'百分位排名不可用';
   const ageText = r => Number.isFinite(r.publication_age_days)?(r.publication_age_days<1?'发布不足1天':`已发布${r.publication_age_days.toFixed(1)}天`):'发布天数未知';
   const deltaText = (r,key) => {
@@ -43,6 +57,7 @@
   };
   const deltaMarkup = (r,key) => `<span class="mean-delta ${deltaClass(r,key)}">${deltaText(r,key)}</span>`;
   function date(value, withTime = false) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
     if(!value||!Number.isFinite(new Date(value).getTime()))return '—';
     return new Intl.DateTimeFormat('sv-SE', {timeZone: zone, year:'numeric', month:'2-digit', day:'2-digit', ...(withTime ? {hour:'2-digit', minute:'2-digit'} : {})}).format(new Date(value));
   }
@@ -55,10 +70,10 @@
   }
   function renderHeader() {
     $('sample-count').textContent = `本次分析 ${records.length} 条抖音视频`;
-    $('transcript-progress').textContent = DATA.summary.transcripts_ready ? `逐字稿可用 ${DATA.summary.transcripts_ready}/${records.length} 条` : records.length && DATA.summary.transcripts_not_requested===records.length ? '逐字稿：未获取（按要求）' : '逐字稿：暂无可用文件';
+    $('transcript-progress').textContent = records.length && records.every(r=>r.transcript_status==='excluded') ? '仅展示作品数据' : DATA.summary.transcripts_ready ? `逐字稿可用 ${DATA.summary.transcripts_ready}/${records.length} 条` : records.length && DATA.summary.transcripts_not_requested===records.length ? '逐字稿：未获取（按要求）' : '逐字稿：暂无可用文件';
     const captures=records.map(r=>r.collected_at).filter(Boolean).sort();
     $('snapshot').textContent='数据快照 '+date(captures.at(-1),true);
-    const published=records.map(r=>r.published_at).filter(Boolean).sort();
+    const published=records.map(r=>(r.published_at || r.published_at_beijing)).filter(Boolean).sort();
     $('publication-range').textContent='发布范围 '+date(published[0])+' 至 '+date(published.at(-1));
     $('coverage-note').textContent=DATA.summary.scope;
     $('report-warnings').textContent='数量中的“万”为网页约数；比较与排名按换算后的约数计算。统计为采集时快照，未按发布天数校正。';
@@ -74,7 +89,7 @@
     return `<rect class="chosen-band" x="${selected*width}" y="0" width="${width}" height="${height}"/><rect class="hover-band" x="0" y="0" width="${width}" height="${height}" visibility="hidden"/>`;
   }
   function hits() {
-    return records.map((r,i) => `<rect class="hit-zone" data-i="${i}" x="${i*width}" y="0" width="${width}" height="${height}" tabindex="0" role="button" aria-label="${esc(`${id(r)} ${r.title}，${series.map(s=>s.label+display(r,s.key)).join('，')}，按回车查看详情`)}"/>`).join('');
+    return records.map((r,i) => `<rect class="hit-zone" data-i="${i}" x="${i*width}" y="0" width="${width}" height="${height}" tabindex="0" role="button" aria-label="${esc(`${id(r)} ${r.title}，${series.map(s=>s.label+display(r,s.key)).join('，')}，时长 ${duration(r.duration_s)}，按回车查看详情`)}"/>`).join('');
   }
   function svg(content, label) {
     return `<svg width="${plotWidth}" height="${height}" viewBox="0 0 ${plotWidth} ${height}" role="group" aria-label="${label}">${content}</svg>`;
@@ -101,31 +116,43 @@
     const yRate = x => baseline - ((x-rateMin)/(rateMax-rateMin)) * plotHeight;
     const rateTicks = Array.from({length:Math.round((rateMax-rateMin)/rateStep)+1},(_,i)=>rateMin+i*rateStep);
     $('rate-scale').innerHTML = ticksMarkup(rateTicks, ranked?x=>String(x):compact, yRate, ranked);
+    const showDuration = active.has('duration_s');
+    const separateAxis = showDuration && !ranked;
+    const durationStep = Math.ceil(niceStep(durations.at(-1)));
+    const durationMax = Math.max(1, Math.ceil((durations.at(-1) || 0)/durationStep))*durationStep;
+    const yDuration = seconds => baseline - seconds/durationMax*plotHeight;
+    const durationAxis = $('duration-scale');
+    durationAxis.hidden = !separateAxis;
+    durationAxis.innerHTML = separateAxis ? ticksMarkup(
+      Array.from({length:durationMax/durationStep+1},(_,i)=>i*durationStep), duration, yDuration
+    ) : '';
+    const hasValues = showDuration || rateValues.length>0;
     let lines = '';
-    for (const s of series.filter(s=>active.has(s.key))) {
+    for (const s of curves.filter(s=>active.has(s.key))) {
+      const y = separateAxis && s.key==='duration_s' ? yDuration : yRate;
       let path = '', continuing = false;
       records.forEach((r,i) => {
         const value=rateValue(r,s.key);
         if (!Number.isFinite(value)) { continuing = false; return; }
-        path += `${continuing?'L':'M'}${i*width+width/2},${yRate(value)} `;
+        path += `${continuing?'L':'M'}${i*width+width/2},${y(value)} `;
         continuing = true;
       });
       lines += `<path d="${path}" fill="none" stroke="${s.color}" stroke-width="2.4" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`;
-      lines += records.map((r,i) => Number.isFinite(rateValue(r,s.key)) ? `<circle class="point" data-series-key="${s.key}" data-value="${rateValue(r,s.key)}" cx="${i*width+width/2}" cy="${yRate(rateValue(r,s.key))}" r="5" fill="${s.color}"/>` : '').join('');
+      lines += records.map((r,i) => Number.isFinite(rateValue(r,s.key)) ? `<circle class="point" data-series-key="${s.key}" data-value="${rateValue(r,s.key)}" cx="${i*width+width/2}" cy="${y(rateValue(r,s.key))}" r="5" fill="${s.color}"/>` : '').join('');
     }
     const rankLine=ranked?`<g class="rank-baseline" aria-label="50分中位排名参考线"><line class="mean-line-halo" x1="0" y1="${yRate(50)}" x2="${plotWidth}" y2="${yRate(50)}"/><line class="mean-line" x1="0" y1="${yRate(50)}" x2="${plotWidth}" y2="${yRate(50)}"/></g>`:'';
-    const seriesLabels=series.map(s=>s.label).join('、');
-    $('rate-plot').innerHTML = svg(bands() + gridMarkup(rateTicks,yRate) + lines + rankLine + hits(), seriesLabels+(ranked?'百分位排名图':'实际数量折线图'));
-    $('rate-mode-label').textContent=ranked?'百分位排名，0–100':'互动数量，含网页约数';
-    $('rate-reading').textContent=!rateValues.length?'暂无有效数据':'';
-    $('rate-reading').hidden=Boolean(rateValues.length);
+    const seriesLabels=curves.filter(s=>active.has(s.key)).map(s=>s.label).join('、');
+    $('rate-plot').innerHTML = svg(bands() + gridMarkup(rateTicks,yRate) + lines + rankLine + hits(), seriesLabels+(ranked?'百分位排名图':'实际值折线图'));
+    $('rate-mode-label').textContent=ranked?'百分位排名，0–100':'左轴为互动数量，含约数'+(separateAxis?' · 右轴为时长（分:秒）':'');
+    $('rate-reading').textContent=!hasValues?'暂无有效数据':'';
+    $('rate-reading').hidden=hasValues;
     $('rank-baseline-key').hidden=!ranked;
     for(const [key,isSelected] of [['rate-percentile',ranked],['rate-actual',!ranked]]){
       $(key).classList.toggle('selected',isSelected);
       $(key).setAttribute('aria-pressed',String(isSelected));
     }
     for (const target of ['view-labels','rate-labels']) {
-      $(target).innerHTML = records.map((r,i)=>`<button class="axis-label ${i===selected?'chosen':''}" data-i="${i}" aria-label="${esc(id(r)+' · '+date(r.published_at)+' · '+r.title)}"><span class="axis-date">${dateShort(r.published_at)}</span><span class="axis-id">${id(r)}</span><span class="axis-title">${esc(r.title)}</span></button>`).join('');
+      $(target).innerHTML = records.map((r,i)=>`<button class="axis-label ${i===selected?'chosen':''}" data-i="${i}" aria-label="${esc(id(r)+' · '+date((r.published_at || r.published_at_beijing))+' · '+r.title)}"><span class="axis-date">${dateShort((r.published_at || r.published_at_beijing))}</span><span class="axis-id">${id(r)}</span><span class="axis-title">${esc(r.title)}</span></button>`).join('');
     }
     for(const basis of ['median','mean']){
       $('comparison-'+basis).classList.toggle('selected',comparisonBasis===basis);
@@ -164,7 +191,7 @@
   function renderDetail() {
     if(!records.length){$('detail').innerHTML='<h2 id="detail-title">暂无可用抖音作品</h2>';return;}
     const r=records[selected];
-    $('detail').innerHTML=`<div class="detail-top"><div class="eyebrow teal">SELECTED VIDEO / 所选视频</div><div class="detail-nav"><button data-select="${selected-1}" ${selected===0?'disabled':''}>上一条</button><button data-select="${selected+1}" ${selected===records.length-1?'disabled':''}>下一条</button></div></div><div class="detail-heading"><span class="selected-index">${id(r)}</span><div><h2 id="detail-title">${esc(r.title)}</h2><div class="video-meta"><span>${esc(r.id)}</span><span class="transcript-state">逐字稿：${esc(r.transcript_status_label)}</span>${r.pinned?'<span>主页置顶</span>':''}<span>发布 ${date(r.published_at,true)}</span><span>采集时${ageText(r)}</span><span>时长 ${duration(r.duration_s)}</span><span>统计 ${date(r.collected_at,true)}</span></div></div></div><div class="summary-block"><h3>发布文案摘录</h3><p>${esc(r.summary)}</p><details class="summary-source"><summary>来源说明</summary><small>${esc(r.summary_basis)}</small></details></div><div class="detail-metrics">${series.map(s=>`<div class="detail-metric"><span>${s.label}</span><strong>${esc(display(r,s.key))}</strong><small>${r.approximate[s.key]?'网页缩写，约数':'网页显示整数'}</small>${deltaMarkup(r,s.key)}<small class="mean-base">${basisLabel()} ${Number.isFinite(reference(s.key))?num(Math.round(reference(s.key)*10)/10):'—'}</small><small class="rank-meta">${rankText(r,s.key)}</small></div>`).join('')}</div><div class="detail-links"><a class="primary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">抖音原视频</a><a href="details/${esc(r.id)}.json">单条数据 JSON</a></div><details><summary>展开完整发布文案与话题</summary><pre>${esc(r.description)}</pre></details>`;
+    $('detail').innerHTML=`<div class="detail-top"><div class="eyebrow teal">SELECTED VIDEO / 所选视频</div><div class="detail-nav"><button data-select="${selected-1}" ${selected===0?'disabled':''}>上一条</button><button data-select="${selected+1}" ${selected===records.length-1?'disabled':''}>下一条</button></div></div><div class="detail-heading"><span class="selected-index">${id(r)}</span><div><h2 id="detail-title">${esc(r.title)}</h2><div class="video-meta"><span>${esc(r.id)}</span><span class="transcript-state">逐字稿：${esc(r.transcript_status_label)}</span>${r.pinned?'<span>主页置顶</span>':''}<span>发布 ${date((r.published_at || r.published_at_beijing),true)}</span><span>采集时${ageText(r)}</span><span>时长 ${duration(r.duration_s)}</span><span>统计 ${date(r.collected_at,true)}</span></div></div></div><div class="summary-block"><h3>${r.description_precision==='title_only'?'公开标题':'发布文案摘录'}</h3><p>${esc(r.summary)}</p><details class="summary-source"><summary>来源说明</summary><small>${esc(r.summary_basis)}</small></details></div><div class="detail-metrics">${series.map(s=>`<div class="detail-metric"><span>${s.label}</span><strong>${esc(display(r,s.key))}</strong><small>${!Number.isFinite(r[s.key])?'未取得数据':r.approximate[s.key]?'网页缩写，约数':'公开整数'}</small>${deltaMarkup(r,s.key)}<small class="mean-base">${basisLabel()} ${Number.isFinite(reference(s.key))?num(Math.round(reference(s.key)*10)/10):'—'}</small><small class="rank-meta">${rankText(r,s.key)}</small></div>`).join('')}</div><div class="detail-links"><a class="primary" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">抖音原视频</a><a href="details/${esc(r.id)}.json">单条数据 JSON</a></div><details><summary>展开发布文案或标题与话题</summary><pre>${esc(r.description)}</pre></details>`;
     if(r.transcript?.segments?.length || r.transcript?.text){
       const rows=r.transcript.segments||[];
       const content=rows.length?rows.map(s=>`<p><small>${duration(s.start)}–${duration(s.end)}</small> ${esc(s.text)}</p>`).join(''):`<pre>${esc(r.transcript.text)}</pre>`;
@@ -187,7 +214,7 @@
     $('catalog-toggle').textContent = catalogExpanded ? '收起，仅显示前5条' : `展开全部（还有 ${filtered.length-visible.length} 条）`;
     $('catalog-toggle').setAttribute('aria-expanded',String(catalogExpanded));
     $('empty').hidden = filtered.length>0;
-    $('video-table').innerHTML=visible.map(r=>`<tr class="${r.index===selected+1?'selected-row':''}"><td><span class="table-index">${id(r)}</span><span class="table-date">${date(r.published_at)}</span><span class="cell-raw">${duration(r.duration_s)}</span><span class="transcript-state">${esc(r.transcript_status_label)}</span></td><td><button class="table-title" data-select="${r.index-1}" data-scroll="true">${esc(r.title)}</button>${r.summary!==r.title?`<p class="table-summary">${esc(r.summary)}</p><span class="table-source">来源：发布文案</span>`:''}</td>${series.map(s=>`<td><span class="table-number">${esc(display(r,s.key))}</span>${deltaMarkup(r,s.key)}<span class="cell-raw">排名 ${Number.isFinite(rank(r,s.key))?rank(r,s.key).toFixed(1):'—'} / 100</span></td>`).join('')}</tr>`).join('');
+    $('video-table').innerHTML=visible.map(r=>`<tr class="${r.index===selected+1?'selected-row':''}"><td><span class="table-index">${id(r)}</span><span class="table-date">${date((r.published_at || r.published_at_beijing))}</span><span class="cell-raw">${duration(r.duration_s)}</span><span class="transcript-state">${esc(r.transcript_status_label)}</span></td><td><button class="table-title" data-select="${r.index-1}" data-scroll="true">${esc(r.title)}</button>${r.summary!==r.title?`<p class="table-summary">${esc(r.summary)}</p><span class="table-source">来源：发布文案</span>`:''}</td>${series.map(s=>`<td><span class="table-number">${esc(display(r,s.key))}</span>${deltaMarkup(r,s.key)}<span class="cell-raw">排名 ${Number.isFinite(rank(r,s.key))?rank(r,s.key).toFixed(1):'—'} / 100</span></td>`).join('')}</tr>`).join('');
     document.querySelectorAll('[data-sort]').forEach(btn=>{
       const isActive=btn.dataset.sort===sortKey;
       btn.querySelector('span').textContent=isActive?(sortDirection===1?'↑':'↓'):'↕';
@@ -199,7 +226,7 @@
     document.querySelectorAll('.hover-band').forEach(el=>{el.setAttribute('x',i*width);el.setAttribute('visibility','visible');});
     document.querySelectorAll('.axis-label').forEach(el=>el.classList.toggle('hovered',Number(el.dataset.i)===i));
     const r=records[i], tooltip=$('tooltip');
-    tooltip.innerHTML=`<strong>${id(r)} · ${esc(r.title)}</strong><div class="tooltip-grid">${series.map(s=>[s.label,s.key]).map(([label,key])=>`<div><span>${label} ${esc(display(r,key))}</span>${deltaMarkup(r,key)}<small class="rank-meta">${rankText(r,key)}</small></div>`).join('')}</div><small>${date(r.published_at)} · 采集时${ageText(r)}</small>`;
+    tooltip.innerHTML=`<strong>${id(r)} · ${esc(r.title)}</strong><small>时长 ${duration(r.duration_s)} · ${rankText(r,"duration_s")}</small><div class="tooltip-grid">${series.map(s=>[s.label,s.key]).map(([label,key])=>`<div><span>${label} ${esc(display(r,key))}</span>${deltaMarkup(r,key)}<small class="rank-meta">${rankText(r,key)}</small></div>`).join('')}</div><small>${date((r.published_at || r.published_at_beijing))} · 采集时${ageText(r)}</small>`;
     tooltip.hidden=false;
     moveTooltip(event);
   }

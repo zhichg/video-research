@@ -18,7 +18,7 @@ from video_breakdown import prepare, render, validate
 
 class BreakdownTests(unittest.TestCase):
     def test_douyin_rounded_counts_keep_precision_and_exact_zero(self):
-        raw = {'platform':'douyin','id':'1222222222222222222','author':{'name':'作者','id':'11111111111'},
+        raw = {'platform':'douyin','id':'7636872072064470298','author':{'name':'作者','id':'56586772416'},
                'statistics':{'like':None,'favorite':0,'reply':None,'share':None},
                'statistics_display':{'like':'89.3万','favorite':'2.0万','share':'0'},
                'statistics_estimate':{'like':893000,'favorite':20000},
@@ -28,9 +28,9 @@ class BreakdownTests(unittest.TestCase):
         self.assertTrue(row['metric_details']['like']['approximate'])
         self.assertFalse(row['metric_details']['favorite']['approximate'])
         self.assertEqual(row['metric_details']['like']['raw_display'],'89.3万')
-        for folder,vid,like in [(self.folder,'1222222222222222222',None),(self.peer,'1333333333333333333',10000)]:
+        for folder,vid,like in [(self.folder,'7636872072064470298',None),(self.peer,'7667952980074745151',10000)]:
             self.save(folder/'metadata.json',{**raw,'id':vid,'statistics':{'like':like}})
-        c = build_context('1222222222222222222',root=self.root)
+        c = build_context('7636872072064470298',root=self.root)
         result = comparison_rows(c)[0]
         self.assertEqual(result['value'],893000)
         self.assertEqual(result['median'],451500)
@@ -201,7 +201,7 @@ class BreakdownTests(unittest.TestCase):
     def test_douyin_counts_no_play_rates_or_comments(self):
         source=self.base/'dy.json'
         rows=[]
-        for index,vid,like in [(1,'1444444444444444444',76),(2,'1555555555555555555',1000)]:
+        for index,vid,like in [(1,'7696544607819140362',76),(2,'7706200422771428635',1000)]:
             rows.append({'id':vid,'index':index,'platform':'douyin','author':'同一账号','author_id':'a1','title':'抖音标题',
                          'like':like,'favorite':30,'reply':3,'share':18,'view':0})
         self.save(source,{'records':rows})

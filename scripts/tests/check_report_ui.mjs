@@ -79,7 +79,7 @@ if(data.records.length>5){
   sortBy('index');
 }
 assert.equal(count(node('view-plot').innerHTML,/class="bar"/g),data.records.filter(r=>Number.isFinite(r.view)).length);
-const rates=['like_rate','favorite_rate','reply_rate','coin_rate','share_rate'];
+const rates=['duration_s','like_rate','favorite_rate','reply_rate','coin_rate','share_rate'];
 assert.equal(count(node('rate-plot').innerHTML,/class="point"/g),data.records.reduce((sum,r)=>sum+rates.filter(k=>Number.isFinite(r[k])).length,0));
 assert.ok(!/NaN|Infinity/.test(node('view-plot').innerHTML+node('rate-plot').innerHTML));
 assert.ok(!/\stitle=|<title>/.test(node('view-labels').innerHTML+node('view-plot').innerHTML));
@@ -97,7 +97,23 @@ node('comparison-mean').handlers.click();
 assert.equal(node('comparison-mean').attributes['aria-pressed'],'true');
 assert.equal(node('comparison-median').attributes['aria-pressed'],'false');
 assert.deepEqual(node('rate-plot').innerHTML.match(/<circle[^>]*>/g),before);
+const seconds=data.records.map(r=>r.duration_s).filter(Number.isFinite);
+const durationPoints=()=>Array.from(node('rate-plot').innerHTML.matchAll(/data-series-key="duration_s" data-value="([^"]+)"/g), m=>Number(m[1]));
+assert.equal(node('duration-scale').hidden,true);
+assert.deepEqual(durationPoints(),seconds.map(v=>seconds.length===1?50:
+  (seconds.filter(x=>x<v).length+(seconds.filter(x=>x===v).length-1)/2)/(seconds.length-1)*100));
 node('rate-actual').handlers.click();
+assert.deepEqual(durationPoints(),seconds);
+assert.equal(node('duration-scale').hidden,!seconds.length);
+if(seconds.length){
+  const toggle=()=>document.handlers.click({target:{closest:selector=>selector==='[data-series]'?
+    Object.assign(node('duration-toggle'),{dataset:{series:'duration_s'}}):null}});
+  toggle();
+  assert.equal(node('duration-scale').hidden,true);
+  assert.deepEqual(durationPoints(),[]);
+  toggle();
+  assert.deepEqual(durationPoints(),seconds);
+}
 assert.equal(node('rank-baseline-key').hidden,true);
 node('rate-percentile').handlers.click();
 assert.equal(node('rank-baseline-key').hidden,false);

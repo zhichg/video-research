@@ -13,7 +13,7 @@
 | [FunASR / SenseVoice](https://github.com/modelscope/FunASR) | 本地批量ASR | 外部环境及已有模型；模型单独遵循其许可，不随Skill发布。 |
 | Faster-Whisper | 可复用的另一ASR后端 | 仅使用已有环境与本地模型；不为切换后端默认重新下载模型。 |
 
-采集、状态保存、有限评论采样、恢复和离线网页展示由随包脚本组合完成。没有引入第三方付费解析服务，也不使用浏览器自动化。
+抖音网页采集按需复用 [Playwright Core](https://github.com/microsoft/playwright)（Apache-2.0）和已安装的 Chrome。本机验证使用 playwright-core 1.65.2，不随包分发。只在获准时使用主页分享链接与专用扫码会话，登录后无头采集，不使用日常浏览器登录态。游客不一定能看到全部作品。抖音数据入口不接入付费解析服务。
 
 ## 仅供参考的项目
 

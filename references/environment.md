@@ -2,6 +2,8 @@
 
 Skill 可以复制到任意目录。只发布 Skill 文件夹；Python 环境、模型、凭证、资料库与生成报告不随包分发。
 
+[抖音作品采集](douyin-guest.md)只在联网时额外使用 Node.js、Chrome 与现有的 `playwright-core`。必要时通过命令行参数 `--playwright-core` 指定包目录，不写入全局配置。离线盘点与回放无需浏览器。
+
 ## 查找配置
 
 使用已有 Python 3.11+ 运行：
